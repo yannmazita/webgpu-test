@@ -7,6 +7,8 @@ import { AABB } from "@/shared/types/geometry";
  * Represents a renderable object with its GPU buffer and metadata.
  */
 export interface Mesh {
+  /** Unique ID, used to group instances of the same mesh into one draw. */
+  readonly id: number;
   /** One GPU buffer for each vertex attribute (positions, normals). */
   buffers: GPUBuffer[];
   /** The layout descriptions for each buffer in the buffers array. */

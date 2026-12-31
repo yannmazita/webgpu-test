@@ -147,6 +147,8 @@ function validateMeshData(
  * the complex logic of converting abstract mesh data into a renderable format.
  */
 export class MeshFactory {
+  private static nextMeshId = 0;
+
   /**
    * Creates a new mesh from the given mesh data.
    *
@@ -436,6 +438,7 @@ export class MeshFactory {
       : undefined;
 
     return {
+      id: MeshFactory.nextMeshId++,
       buffers: finalBuffers,
       layouts: finalLayouts,
       vertexCount: finalVertexCount,

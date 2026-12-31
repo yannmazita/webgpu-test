@@ -1,7 +1,7 @@
 // src/client/rendering/batchManager.ts
 import { Material } from "@/client/rendering/materials/material";
 import { InstanceData, Mesh, Renderable } from "@/client/types/gpu";
-import { MaterialInstance } from "../materials/materialInstance";
+import { MaterialInstance } from "@/client/rendering/materials/materialInstance";
 
 /**
  * A group of objects that can be drawn with a single instanced draw call.
@@ -204,7 +204,7 @@ export class BatchManager {
       for (const group of batch.drawGroups) {
         const key = this._getDrawGroupKey(
           group.materialInstance.id,
-          (group.mesh as any).id,
+          group.mesh.id,
         );
         groupLookup.set(key, group);
       }
@@ -215,7 +215,7 @@ export class BatchManager {
       const { mesh, material, modelMatrix, isUniformlyScaled, receiveShadows } =
         renderable;
 
-      const key = this._getDrawGroupKey(material.id, (mesh as any).id);
+      const key = this._getDrawGroupKey(material.id, mesh.id);
       const drawGroup = groupLookup.get(key);
 
       if (!drawGroup) {
