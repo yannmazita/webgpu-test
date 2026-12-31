@@ -7,6 +7,7 @@ import { Entity } from "@/shared/ecs/entity";
 import { MeshRendererComponent } from "@/shared/ecs/components/clientOnly/meshRendererComponent";
 import { intersectRayWithAABB, transformAABB } from "@/shared/utils/bounds";
 import { AABB } from "@/shared/types/geometry";
+import { ResourceCacheComponent } from "@/shared/ecs/components/resources/resourceCacheComponent";
 
 /**
  * Represents the result of a successful raycast, containing information
@@ -194,6 +195,7 @@ export function getMouseWorldPositionWithViewport(
  * This function iterates through all entities with a `MeshRendererComponent`
  * and `TransformComponent`, transforms their local-space AABB into world space,
  * and performs a ray-AABB intersection test. It returns the closest hit.
+ * Entities whose mesh is not loaded yet are skipped.
  *
  * @param world The ECS world to cast against.
  * @param origin The origin of the ray in world space.
@@ -207,6 +209,9 @@ export function raycast(
   direction: Vec3,
 ): RaycastHit | null {
   console.log("[Raycast] Starting raycast against all renderables.");
+  const cache = world.getResource(ResourceCacheComponent);
+  if (!cache) return null;
+
   const query = world.query([MeshRendererComponent, TransformComponent]);
   let closestHit: RaycastHit | null = null;
   const tempAABB: AABB = { min: vec3.create(), max: vec3.create() };
@@ -217,15 +222,20 @@ export function raycast(
 
     if (!meshRenderer || !transform) continue;
 
-    const worldAABB = transformAABB(
-      meshRenderer.mesh.aabb,
-      transform.worldMatrix,
-      tempAABB,
-    );
+    const meshAsset = cache.getMesh(meshRenderer.meshHandle.key);
+    if (!meshAsset) continue;
+    const meshes = Array.isArray(meshAsset) ? meshAsset : [meshAsset];
 
-    const distance = intersectRayWithAABB(origin, direction, worldAABB);
+    for (const mesh of meshes) {
+      const worldAABB = transformAABB(
+        mesh.aabb,
+        transform.worldMatrix,
+        tempAABB,
+      );
 
-    if (distance !== null) {
+      const distance = intersectRayWithAABB(origin, direction, worldAABB);
+      if (distance === null) continue;
+
       console.log(
         `[Raycast] ---> HIT entity ${entity} at distance ${distance.toFixed(2)}. World AABB Min: [${worldAABB.min[0].toFixed(2)}, ${worldAABB.min[1].toFixed(2)}, ${worldAABB.min[2].toFixed(2)}], Max: [${worldAABB.max[0].toFixed(2)}, ${worldAABB.max[1].toFixed(2)}, ${worldAABB.max[2].toFixed(2)}]`,
       );
