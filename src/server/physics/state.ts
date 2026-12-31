@@ -62,7 +62,7 @@ export interface PhysicsWorkerState {
   /** Wall time taken by the last physics step (ms) */
   lastStepTimeMs: number;
   /** Interval handle for the physics loop */
-  stepInterval: number | null;
+  stepInterval: ReturnType<typeof setInterval> | null;
 }
 
 /** Global state instance for the physics worker */

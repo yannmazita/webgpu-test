@@ -22,23 +22,24 @@ import {
  * A generation counter is incremented to signal new data availability.
  */
 export function publishSnapshot(): void {
-  if (!state.world || !state.statesI32 || !state.statesF32) {
+  const { world, statesI32, statesF32 } = state;
+  if (!world || !statesI32 || !statesF32) {
     return;
   }
 
-  state.statesF32[STATES_PHYSICS_STEP_TIME_MS_OFFSET >> 2] =
+  statesF32[STATES_PHYSICS_STEP_TIME_MS_OFFSET >> 2] =
     state.lastStepTimeMs;
 
-  const currIdx = Atomics.load(state.statesI32, STATES_WRITE_INDEX_OFFSET >> 2);
+  const currIdx = Atomics.load(statesI32, STATES_WRITE_INDEX_OFFSET >> 2);
   const nextIdx = (currIdx + 1) % STATES_SLOT_COUNT;
 
   const slotBaseI32 =
     (STATES_SLOT_OFFSET >> 2) + nextIdx * (STATES_SLOT_SIZE >> 2);
 
-  Atomics.store(state.statesI32, slotBaseI32, 0);
+  Atomics.store(statesI32, slotBaseI32, 0);
 
   let count = 0;
-  state.world.bodies.forEach((body) => {
+  world.bodies.forEach((body) => {
     if (count >= STATES_MAX_BODIES) {
       return;
     }
@@ -54,10 +55,10 @@ export function publishSnapshot(): void {
 
     const recordBaseI32 = slotBaseI32 + 1 + count * 9;
 
-    Atomics.store(state.statesI32, recordBaseI32, physId);
+    Atomics.store(statesI32, recordBaseI32, physId);
 
     const payloadF32 = recordBaseI32 + 1;
-    state.statesF32.set(
+    statesF32.set(
       [pos.x, pos.y, pos.z, rot.x, rot.y, rot.z, rot.w, onGround],
       payloadF32,
     );
@@ -65,12 +66,12 @@ export function publishSnapshot(): void {
     count++;
   });
 
-  Atomics.store(state.statesI32, slotBaseI32, count);
-  Atomics.store(state.statesI32, STATES_WRITE_INDEX_OFFSET >> 2, nextIdx);
-  Atomics.add(state.statesI32, STATES_GEN_OFFSET >> 2, 1);
+  Atomics.store(statesI32, slotBaseI32, count);
+  Atomics.store(statesI32, STATES_WRITE_INDEX_OFFSET >> 2, nextIdx);
+  Atomics.add(statesI32, STATES_GEN_OFFSET >> 2, 1);
   Atomics.store(
-    state.statesI32,
+    statesI32,
     STATES_READ_GEN_OFFSET >> 2,
-    Atomics.load(state.statesI32, STATES_GEN_OFFSET >> 2),
+    Atomics.load(statesI32, STATES_GEN_OFFSET >> 2),
   );
 }
