@@ -62,7 +62,7 @@ export class GltfMeshLoader implements IMeshLoader {
     const gltf = await this.getGltf(url);
     const gltfMesh = gltf?.json.meshes?.find((m) => m.name === meshName);
 
-    if (!gltfMesh || gltfMesh.primitives.length === 0) {
+    if (!gltf || !gltfMesh || gltfMesh.primitives.length === 0) {
       console.error(
         `Mesh "${meshName}" not found or has no primitives in ${url}`,
       );
@@ -70,15 +70,9 @@ export class GltfMeshLoader implements IMeshLoader {
     }
 
     // Load ALL primitives for the mesh
-    const primitivePromises = gltfMesh.primitives.map((primitive, index) => {
-      if (gltf) {
-        return this.extractPrimitiveData(
-          gltf,
-          primitive,
-          `${path}-primitive-${index}`,
-        );
-      }
-    });
+    const primitivePromises = gltfMesh.primitives.map((primitive, index) =>
+      this.extractPrimitiveData(gltf, primitive, `${path}-primitive-${index}`),
+    );
 
     const meshDataArray = await Promise.all(primitivePromises);
 

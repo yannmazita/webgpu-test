@@ -65,6 +65,33 @@ export interface EngineStateContext {
   f32: Float32Array;
 }
 
+/** Editor-facing copy of the fog, sun and shadow settings. */
+export interface EngineSnapshot {
+  fog: {
+    enabled: boolean;
+    color: [number, number, number, number];
+    density: number;
+    height: number;
+    heightFalloff: number;
+    inscatteringIntensity: number;
+  };
+  sun: {
+    enabled: boolean;
+    direction: [number, number, number];
+    color: [number, number, number];
+    intensity: number;
+    castsShadows: boolean;
+  };
+  shadow: {
+    mapSize: number;
+    slopeScaleBias: number;
+    constantBias: number;
+    depthBias: number;
+    pcfRadius: number;
+    orthoHalfExtent: number;
+  };
+}
+
 /**
  * Converts a byte offset into the 32-bit element index usable by Int32Array/Float32Array views.
  * @param byteOffset Byte offset from the start of the SAB.
@@ -599,31 +626,7 @@ export function publishSnapshotFromWorld(
  * @param ctx Engine state context
  * @returns Structured snapshot for Fog, Sun, and Shadow settings
  */
-export function readSnapshot(ctx: EngineStateContext): {
-  fog: {
-    enabled: boolean;
-    color: [number, number, number, number];
-    density: number;
-    height: number;
-    heightFalloff: number;
-    inscatteringIntensity: number;
-  };
-  sun: {
-    enabled: boolean;
-    direction: [number, number, number];
-    color: [number, number, number];
-    intensity: number;
-    castsShadows: boolean;
-  };
-  shadow: {
-    mapSize: number;
-    slopeScaleBias: number;
-    constantBias: number;
-    depthBias: number;
-    pcfRadius: number;
-    orthoHalfExtent: number;
-  };
-} {
+export function readSnapshot(ctx: EngineStateContext): EngineSnapshot {
   // Fog
   const fogEnabled = Atomics.load(ctx.i32, idx(FOG_ENABLED_OFFSET)) !== 0;
   const fcol = [

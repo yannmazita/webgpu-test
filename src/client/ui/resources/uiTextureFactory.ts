@@ -201,6 +201,9 @@ export class UITextureFactory {
       alpha: true,
       desynchronized: true,
     });
+    if (!context) {
+      throw new Error("[UITextureFactory] Failed to get a 2D canvas context.");
+    }
 
     return { canvas, context };
   }

@@ -2,7 +2,7 @@
 import { Material } from "./material";
 import skyboxShaderUrl from "@/client/shaders/skybox.wgsl?url";
 import { Shader } from "@/client/shaders/shader";
-import { ShaderPreprocessor } from "../shaders/preprocessor";
+import { ShaderPreprocessor } from "@/client/shaders/preprocessor";
 import { MaterialInstance } from "./materialInstance";
 
 export class SkyboxMaterial extends Material {
