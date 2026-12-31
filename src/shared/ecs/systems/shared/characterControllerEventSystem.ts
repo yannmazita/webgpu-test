@@ -1,5 +1,4 @@
 // src/shared/ecs/systems/shared/characterControllerEventSystem.ts
-import { World } from "@/shared/ecs/world";
 import { PhysicsContext } from "@/shared/state/physicsState";
 import { EventManager } from "@/shared/ecs/events/eventManager";
 import {
@@ -37,7 +36,6 @@ import { vec3 } from "wgpu-matrix";
  */
 export class CharacterControllerEventSystem {
   constructor(
-    private world: World,
     private physCtx: PhysicsContext,
     private eventManager: EventManager,
   ) {}

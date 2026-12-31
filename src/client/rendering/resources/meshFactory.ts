@@ -147,6 +147,8 @@ function validateMeshData(
  * the complex logic of converting abstract mesh data into a renderable format.
  */
 export class MeshFactory {
+  private static nextMeshId = 0;
+
   /**
    * Creates a new mesh from the given mesh data.
    *
@@ -417,9 +419,10 @@ export class MeshFactory {
     console.log(`[MeshFactory] Created mesh "${key}" with vertex layout:`);
     for (let i = 0; i < finalLayouts.length; i++) {
       const layout = finalLayouts[i];
-      const attrStr = layout.attributes
-        .map((a) => `@location(${a.shaderLocation}) ${a.format}`)
-        .join(", ");
+      const attrStr = Array.from(
+        layout.attributes,
+        (a) => `@location(${a.shaderLocation}) ${a.format}`,
+      ).join(", ");
       console.log(
         `  Buffer ${i}: stride=${layout.arrayStride}, attrs=[${attrStr}]`,
       );
@@ -435,6 +438,7 @@ export class MeshFactory {
       : undefined;
 
     return {
+      id: MeshFactory.nextMeshId++,
       buffers: finalBuffers,
       layouts: finalLayouts,
       vertexCount: finalVertexCount,

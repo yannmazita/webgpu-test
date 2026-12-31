@@ -155,10 +155,7 @@ function checkStepClimbed(
   return 0;
 }
 
-function checkCeilingHit(
-  controller: KinematicCharacterController,
-  body: RigidBody,
-): boolean {
+function checkCeilingHit(body: RigidBody): boolean {
   const RAPIER = getRapierModule();
   if (!RAPIER || !state.world) return false;
 
@@ -182,10 +179,12 @@ function checkCeilingHit(
   return hit !== null && hit.timeOfImpact < 0.3;
 }
 
-function getSlideData(
-  controller: KinematicCharacterController,
-  body: RigidBody,
-): { x: number; y: number; z: number; w: number } {
+function getSlideData(body: RigidBody): {
+  x: number;
+  y: number;
+  z: number;
+  w: number;
+} {
   const velocity = body.linvel();
   const horizontalSpeed = Math.sqrt(
     velocity.x * velocity.x + velocity.z * velocity.z,
@@ -406,7 +405,7 @@ export function publishCharacterControllerEvents(): void {
       eventsPublished++;
     }
 
-    if (checkCeilingHit(controller, body)) {
+    if (checkCeilingHit(body)) {
       const nextHead = (head + 1) % CHAR_CONTROLLER_EVENTS_RING_CAPACITY;
       if (nextHead === tail) return;
 
@@ -486,7 +485,7 @@ export function publishCharacterControllerEvents(): void {
         0,
       );
 
-      const slideData = getSlideData(controller, body);
+      const slideData = getSlideData(body);
       writeEventVec3(slotBaseI32, slideData.x, slideData.y, slideData.z);
       writeEventData2(slotBaseI32, slideData.w);
 
@@ -505,16 +504,22 @@ export function publishCharacterControllerEvents(): void {
 }
 
 export function publishCollisionEvents(): void {
-  if (!state.world || !state.eventQueue || !state.collisionEventsI32) {
+  const eventsI32 = state.collisionEventsI32;
+  if (!state.world || !state.eventQueue || !eventsI32) {
     return;
   }
 
+  const getPhysId = (colliderHandle: number): number => {
+    const body = state.world?.colliders.get(colliderHandle)?.parent();
+    return body ? (state.bodyToEntity.get(body) ?? 0) : 0;
+  };
+
   let head = Atomics.load(
-    state.collisionEventsI32,
+    eventsI32,
     COLLISION_EVENTS_HEAD_OFFSET >> 2,
   );
   const tail = Atomics.load(
-    state.collisionEventsI32,
+    eventsI32,
     COLLISION_EVENTS_TAIL_OFFSET >> 2,
   );
 
@@ -526,8 +531,8 @@ export function publishCollisionEvents(): void {
       started: boolean;
       handle1: number;
       handle2: number;
-      physIdA?: number;
-      physIdB?: number;
+      physIdA: number;
+      physIdB: number;
       isSensor: boolean;
     }
   >();
@@ -600,22 +605,16 @@ export function publishCollisionEvents(): void {
         (COLLISION_EVENTS_SLOT_OFFSET >> 2) +
         slotIndex * (COLLISION_EVENTS_SLOT_SIZE >> 2);
 
-      const physIdA =
-        state.bodyToEntity.get(
-          state.world?.colliders.get(handle1)?.parent() ?? null,
-        ) ?? 0;
-      const physIdB =
-        state.bodyToEntity.get(
-          state.world?.colliders.get(handle2)?.parent() ?? null,
-        ) ?? 0;
+      const physIdA = getPhysId(handle1);
+      const physIdB = getPhysId(handle2);
 
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_PHYS_ID_A_OFFSET >> 2),
         physIdA,
       );
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_PHYS_ID_B_OFFSET >> 2),
         physIdB,
       );
@@ -628,13 +627,13 @@ export function publishCollisionEvents(): void {
         flags = COLLISION_EVENT_FLAG_SENSOR_ENTERED;
       }
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_FLAGS_OFFSET >> 2),
         flags,
       );
 
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_RESERVED_0_OFFSET >> 2),
         0,
       );
@@ -657,46 +656,46 @@ export function publishCollisionEvents(): void {
       }
 
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_CONTACT_X_OFFSET >> 2),
         floatToInt32Bits(contactPoint.x),
       );
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_CONTACT_Y_OFFSET >> 2),
         floatToInt32Bits(contactPoint.y),
       );
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_CONTACT_Z_OFFSET >> 2),
         floatToInt32Bits(contactPoint.z),
       );
 
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_NORMAL_X_OFFSET >> 2),
         floatToInt32Bits(maxForceDirection.x),
       );
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_NORMAL_Y_OFFSET >> 2),
         floatToInt32Bits(maxForceDirection.y),
       );
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_NORMAL_Z_OFFSET >> 2),
         floatToInt32Bits(maxForceDirection.z),
       );
 
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_IMPULSE_OFFSET >> 2),
         floatToInt32Bits(maxForceMagnitude),
       );
 
       const estimatedPenetration = Math.min(maxForceMagnitude / 1000.0, 0.1);
       Atomics.store(
-        state.collisionEventsI32,
+        eventsI32,
         slotBaseI32 + (COLLISION_EVENT_PENETRATION_OFFSET >> 2),
         floatToInt32Bits(estimatedPenetration),
       );
@@ -708,7 +707,7 @@ export function publishCollisionEvents(): void {
     },
   );
 
-  collisionEvents.forEach((collision, key) => {
+  collisionEvents.forEach((collision) => {
     const nextHead = (head + 1) % COLLISION_EVENTS_RING_CAPACITY;
     if (nextHead === tail) return;
 
@@ -718,12 +717,12 @@ export function publishCollisionEvents(): void {
       slotIndex * (COLLISION_EVENTS_SLOT_SIZE >> 2);
 
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_PHYS_ID_A_OFFSET >> 2),
       collision.physIdA,
     );
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_PHYS_ID_B_OFFSET >> 2),
       collision.physIdB,
     );
@@ -737,53 +736,53 @@ export function publishCollisionEvents(): void {
         : COLLISION_EVENT_FLAG_SENSOR_EXITED;
     }
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_FLAGS_OFFSET >> 2),
       flags,
     );
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_RESERVED_0_OFFSET >> 2),
       0,
     );
 
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_CONTACT_X_OFFSET >> 2),
       floatToInt32Bits(0.0),
     );
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_CONTACT_Y_OFFSET >> 2),
       floatToInt32Bits(0.0),
     );
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_CONTACT_Z_OFFSET >> 2),
       floatToInt32Bits(0.0),
     );
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_NORMAL_X_OFFSET >> 2),
       floatToInt32Bits(0.0),
     );
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_NORMAL_Y_OFFSET >> 2),
       floatToInt32Bits(1.0),
     );
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_NORMAL_Z_OFFSET >> 2),
       floatToInt32Bits(0.0),
     );
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_IMPULSE_OFFSET >> 2),
       floatToInt32Bits(0.0),
     );
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       slotBaseI32 + (COLLISION_EVENT_PENETRATION_OFFSET >> 2),
       floatToInt32Bits(0.0),
     );
@@ -794,10 +793,10 @@ export function publishCollisionEvents(): void {
 
   if (eventsPublished > 0) {
     Atomics.store(
-      state.collisionEventsI32,
+      eventsI32,
       COLLISION_EVENTS_HEAD_OFFSET >> 2,
       head,
     );
-    Atomics.add(state.collisionEventsI32, COLLISION_EVENTS_GEN_OFFSET >> 2, 1);
+    Atomics.add(eventsI32, COLLISION_EVENTS_GEN_OFFSET >> 2, 1);
   }
 }

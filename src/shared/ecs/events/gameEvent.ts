@@ -49,6 +49,18 @@ import {
   WeaponSwitchCompletedEvent,
   WeaponSwitchStartedEvent,
 } from "@/shared/ecs/events/combatEvents";
+import {
+  UIBlurEvent,
+  UIClickEvent,
+  UIDragEndEvent,
+  UIDragMoveEvent,
+  UIDragStartEvent,
+  UIFocusEvent,
+  UIHoverEvent,
+  UIPressEvent,
+  UIReleaseEvent,
+  UIUnhoverEvent,
+} from "@/shared/ecs/events/uiEvents";
 
 /**
  * A union of all possible event payloads.
@@ -89,7 +101,17 @@ export type GameEventPayload =
   | HitMarkerEvent
   | AmmoCollectedEvent
   | AmmoChangedEvent
-  | AimStateChangedEvent;
+  | AimStateChangedEvent
+  | UIClickEvent
+  | UIHoverEvent
+  | UIUnhoverEvent
+  | UIPressEvent
+  | UIReleaseEvent
+  | UIDragStartEvent
+  | UIDragMoveEvent
+  | UIDragEndEvent
+  | UIFocusEvent
+  | UIBlurEvent;
 
 /** Discriminated union of all possible game events. */
 export type GameEvent =
@@ -131,7 +153,17 @@ export type GameEvent =
   | { type: "hit-marker"; payload: HitMarkerEvent }
   | { type: "ammo-collected"; payload: AmmoCollectedEvent }
   | { type: "ammo-changed"; payload: AmmoChangedEvent }
-  | { type: "aim-state-changed"; payload: AimStateChangedEvent };
+  | { type: "aim-state-changed"; payload: AimStateChangedEvent }
+  | { type: "ui:click"; payload: UIClickEvent }
+  | { type: "ui:hover"; payload: UIHoverEvent }
+  | { type: "ui:unhover"; payload: UIUnhoverEvent }
+  | { type: "ui:press"; payload: UIPressEvent }
+  | { type: "ui:release"; payload: UIReleaseEvent }
+  | { type: "ui:drag-start"; payload: UIDragStartEvent }
+  | { type: "ui:drag-move"; payload: UIDragMoveEvent }
+  | { type: "ui:drag-end"; payload: UIDragEndEvent }
+  | { type: "ui:focus"; payload: UIFocusEvent }
+  | { type: "ui:blur"; payload: UIBlurEvent };
 
 /**
  * A union of all possible event type strings.

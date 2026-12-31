@@ -1,13 +1,25 @@
 // src/shared/ecs/sceneIO.ts
 import { World } from "./world";
-import { ResourceManager } from "@/core/resources/resourceManager";
 import { TransformComponent } from "./components/gameplay/transformComponent";
 import { MeshRendererComponent } from "./components/clientOnly/meshRendererComponent";
 import { LightComponent } from "./components/gameplay/lightComponent";
 import { HierarchyComponent } from "./components/gameplay/hierarchyComponent";
 import { setParent } from "./utils/hierarchy";
 import { quat } from "wgpu-matrix";
-import { PBRMaterialOptions } from "@/client/types/gpu";
+import { Mesh, PBRMaterialOptions } from "@/client/types/gpu";
+import { MaterialInstance } from "@/client/rendering/materials/materialInstance";
+import { ResourceHandle } from "@/shared/resources/resourceHandle";
+
+/** Maps between resource handles and their serialized form. */
+export interface SceneResourceResolver {
+  getMaterialSpec(
+    handle: ResourceHandle<MaterialInstance>,
+  ): PBRMaterialV1 | null;
+  resolveMesh(key: string): Promise<ResourceHandle<Mesh | Mesh[]>>;
+  resolveMaterial(
+    spec: PBRMaterialV1,
+  ): Promise<ResourceHandle<MaterialInstance>>;
+}
 
 export interface ValidationLimits {
   MAX_ENTITIES: number;
@@ -533,12 +545,12 @@ export type SceneDocument = SceneDocumentV1;
 /**
  * Serializes the state of the world into a scene document.
  * @param world The world to serialize.
- * @param rm The resource manager.
+ * @param resources Resolves mesh and material handles.
  * @returns The serialized scene document.
  */
 export function serializeWorld(
   world: World,
-  rm: ResourceManager,
+  resources: SceneResourceResolver,
 ): SceneDocumentV1 {
   const entities = world.query([]);
   const out: SceneEntityV1[] = [];
@@ -568,15 +580,14 @@ export function serializeWorld(
     }
 
     if (mr) {
-      const meshHandle = rm.getHandleForMesh(mr.mesh);
-      const matSpec = rm.getMaterialSpec(mr.material);
-      if (!meshHandle || !matSpec) {
+      const matSpec = resources.getMaterialSpec(mr.materialHandle);
+      if (!matSpec) {
         console.warn(
-          "serializeWorld: missing mesh/material spec; skipping MeshRenderer",
+          "serializeWorld: missing material spec; skipping MeshRenderer",
         );
       } else {
         comps.MeshRenderer = {
-          mesh: meshHandle,
+          mesh: mr.meshHandle.key,
           material: matSpec,
         };
       }
@@ -617,14 +628,14 @@ export function serializeWorld(
  * Deserializes a scene document into the world.
  * @param doc The scene document to deserialize.
  * @param world The world to deserialize into.
- * @param rm The resource manager.
+ * @param resources Resolves mesh and material handles.
  * @param limitsPartial Optional partial limits to override the defaults.
  * @param optsPartial Optional partial options to override the defaults.
  */
 export async function deserializeIntoWorld(
   doc: SceneDocument,
   world: World,
-  rm: ResourceManager,
+  resources: SceneResourceResolver,
   limitsPartial?: Partial<ValidationLimits>,
   optsPartial?: Partial<ValidationOptions>,
 ): Promise<void> {
@@ -657,8 +668,10 @@ export async function deserializeIntoWorld(
     }
 
     if (c.MeshRenderer) {
-      const mesh = await rm.resolveMeshByHandle(c.MeshRenderer.mesh);
-      const mat = await rm.resolveMaterialSpec(c.MeshRenderer.material);
+      const mesh = await resources.resolveMesh(c.MeshRenderer.mesh);
+      const mat = await resources.resolveMaterial(
+        c.MeshRenderer.material,
+      );
       world.addComponent(e, new MeshRendererComponent(mesh, mat));
     }
 

@@ -1,5 +1,16 @@
 // src/client/shaders/preprocessor.ts
 /**
+ * Served URL of every shader, keyed by its path relative to this directory.
+ * A production build renames shaders to hashed assets, so an include cannot be
+ * found next to the file that includes it.
+ */
+const shaderUrls = import.meta.glob<string>("./*.wgsl", {
+  query: "?url",
+  import: "default",
+  eager: true,
+});
+
+/**
  * A preprocessor for WGSL shaders that handles #include directives.
  * It fetches shader source code, resolves includes, and caches the results
  * to avoid redundant work.
@@ -48,7 +59,10 @@ export class ShaderPreprocessor {
     // First, find all includes and start processing them in parallel
     for (const match of sourceCode.matchAll(this.includeRegex)) {
       const includePath = match[1];
-      const includeUrl = new URL(includePath, fileUrl).href;
+      const includeUrl = new URL(
+        shaderUrls[`./${includePath}`] ?? includePath,
+        fileUrl,
+      ).href;
 
       const promise = this.processFile(includeUrl, new Set(visited)).then(
         (includedCode) => {

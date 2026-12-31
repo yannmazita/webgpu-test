@@ -30,7 +30,8 @@ export enum ResourceType {
 export class ResourceHandle<T> {
   public readonly key: string;
   public readonly type: ResourceType;
-  private __phantom: T | undefined;
+  /** Type-only marker that keeps handles of different resources distinct. */
+  declare protected readonly __phantom: T | undefined;
 
   private constructor(type: ResourceType, key: string) {
     this.type = type;

@@ -17,9 +17,9 @@ import { CameraComponent } from "@/shared/ecs/components/clientOnly/cameraCompon
  */
 export class UniformManager {
   /** A pre-allocated staging buffer for scene-wide uniform data. */
-  private sceneDataArray: Float32Array;
+  private sceneDataArray: Float32Array<ArrayBuffer>;
   /** A pre-allocated staging buffer for camera-specific uniform data. */
-  private cameraDataArray: Float32Array;
+  private cameraDataArray: Float32Array<ArrayBuffer>;
   /** A resizable, reusable buffer for light data, designed for an SSBO. */
   private lightDataBuffer: ArrayBuffer;
   /** The current capacity (in number of lights) of the lightDataBuffer. */

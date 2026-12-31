@@ -1,7 +1,6 @@
 // src/shared/ecs/systems/clientOnly/ressources/resourceLoadingSystem.ts
 import { World } from "@/shared/ecs/world";
 import {
-  BaseResourceComponent,
   IBLResourceComponent,
   MaterialResourceComponent,
   MeshResourceComponent,
@@ -320,22 +319,6 @@ export class ResourceLoadingSystem {
       case ResourceType.EnvironmentMap:
         cache.setIBL(key, resource as IBLData);
         break;
-    }
-  }
-
-  private applyToComponent(
-    component: BaseResourceComponent,
-    resource: unknown,
-  ): void {
-    component.loading = false;
-    if (component instanceof MeshResourceComponent) {
-      component.mesh = resource as Mesh | Mesh[];
-    } else if (component instanceof MaterialResourceComponent) {
-      component.material = resource as MaterialInstance;
-    } else if (component instanceof IBLResourceComponent) {
-      const iblData = resource as IBLData;
-      component.iblComponent = iblData.iblComponent;
-      component.skyboxMaterial = iblData.skyboxMaterial;
     }
   }
 
