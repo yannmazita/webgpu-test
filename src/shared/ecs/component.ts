@@ -14,5 +14,8 @@ export interface IComponent {}
  * @template T - The type of the component, which must extend IComponent.
  */
 export type ComponentConstructor<T extends IComponent = IComponent> = new (
-  ...args: unknown[]
+  // `any` is required: constructor parameters are contravariant, so `unknown[]`
+  // rejects every component whose constructor takes typed parameters.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ...args: any[]
 ) => T;
