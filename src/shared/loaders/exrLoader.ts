@@ -5,7 +5,6 @@ import parseExr from "./exr-parser.js";
 
 // Constants from the parser, to be used for type hints.
 const FLOAT_TYPE = 1015;
-const HALF_FLOAT_TYPE = 1016;
 const RGBA_FORMAT = 1023;
 const RED_FORMAT = 1028;
 

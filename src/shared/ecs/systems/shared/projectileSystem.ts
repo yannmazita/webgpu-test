@@ -31,8 +31,7 @@ export class ProjectileSystem {
   private onProjectileImpact(event: GameEvent): void {
     if (event.type !== "projectile-impact") return;
 
-    const { projectile, owner, target, position, normal, damage } =
-      event.payload;
+    const { owner, target, damage } = event.payload;
 
     // Check if the target can take damage
     if (this.world.hasComponent(target, HealthComponent)) {
